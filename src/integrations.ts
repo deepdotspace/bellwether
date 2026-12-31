@@ -1,21 +1,23 @@
 /**
- * Integration Billing Config
+ * Integration allowlist and billing.
  *
- * Configure who pays for each integration's API calls.
+ * Only integrations listed here can be called through this app; any other name
+ * answers 404. Every call needs a signed-in user.
  *
- * - 'developer': The app owner pays (default). Works for anonymous users.
- * - 'user': The calling user pays. Requires sign-in.
- *
- * Integrations not listed here default to 'developer'.
- *
- * IMPORTANT: any integration backed by per-user OAuth tokens (Google,
- * etc.) must be 'user' — the api-worker looks up the row keyed by the
- * JWT subject. With 'developer' the app owner's JWT is forwarded and
- * the handler operates on the app owner's connected account regardless
- * of who's signed in client-side.
+ * - 'developer': The app owner pays.
+ * - 'user': The calling user pays.
  */
 
-export const integrations: Record<string, { billing: 'developer' | 'user' }> = {
-  google: { billing: 'user' },
-  // openai: { billing: 'developer' },
+export const integrations: Record<
+  string,
+  { billing: 'developer' | 'user'; anonymous?: boolean }
+> = {
+  // Odds, price history and results (src/brief-core.ts, src/scoring.ts).
+  polymarket: { billing: 'developer' },
+  // Headlines for the Edition and market analysis (src/edition.ts, src/analyst.ts).
+  newsapi: { billing: 'developer' },
+  // The brief, the Edition and market analysis.
+  anthropic: { billing: 'developer' },
+  // The Edition and swing alert emails (src/brief-core.ts).
+  email: { billing: 'developer' },
 }

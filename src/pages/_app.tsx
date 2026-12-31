@@ -21,7 +21,7 @@ export default function App() {
         <AuthBoot>
           {/* data-testid="app-root" is the canonical "app shell mounted" hook
               every test relies on. Don't rename without updating templates/tests. */}
-          <div data-testid="app-root" className="flex h-screen overflow-hidden bg-background">
+          <div data-testid="app-root" className="flex h-dvh overflow-hidden bg-background">
             <Navigation />
             <main className="min-h-0 flex-1 overflow-y-auto pt-14 lg:pt-0">
               <Suspense fallback={<div className="flex h-full items-center justify-center text-muted-foreground">Loading...</div>}>
@@ -52,7 +52,7 @@ function AuthBoot({ children }: { children: ReactNode }) {
 
   if (!isLoaded) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-background text-muted-foreground">
+      <div className="flex items-center justify-center min-h-dvh bg-background text-muted-foreground">
         Loading...
       </div>
     )

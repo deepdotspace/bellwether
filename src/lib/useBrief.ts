@@ -88,10 +88,12 @@ export function useFollows(): FollowsApi {
 export function usePreference(): {
   pref: Preference | null
   recordId: string | null
+  /** False until the saved row is loaded and the data room accepts writes. */
+  ready: boolean
   save: (next: Partial<Preference>) => Promise<void>
 } {
-  const { records } = useQuery<Preference>('preferences')
-  const { create, put } = useMutations<Preference>('preferences')
+  const { records, status } = useQuery<Preference>('preferences')
+  const { create, put, ready } = useMutations<Preference>('preferences')
 
   const row = records && records.length > 0 ? records[0] : null
 
@@ -106,7 +108,7 @@ export function usePreference(): {
     [row, create, put],
   )
 
-  return { pref: row?.data ?? null, recordId: row?.recordId ?? null, save }
+  return { pref: row?.data ?? null, recordId: row?.recordId ?? null, ready: ready && status !== 'loading', save }
 }
 
 /** Trigger the owner-only buildBrief action. */

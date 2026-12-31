@@ -25,7 +25,7 @@ import { usePreference, triggerBuildBrief } from '../../lib/useBrief'
 
 export default function EmailPage() {
   const { user } = useUser()
-  const { pref, save } = usePreference()
+  const { pref, ready, save } = usePreference()
   const { success, error: toastError, info } = useToast()
 
   const [enabled, setEnabled] = useState(false)
@@ -36,7 +36,7 @@ export default function EmailPage() {
 
   // Seed local form from the saved preference / account email once it loads.
   useEffect(() => {
-    if (hydrated) return
+    if (hydrated || !ready) return
     if (pref) {
       setEnabled(pref.emailEnabled)
       setEmail(pref.email || user?.email || '')
@@ -45,7 +45,7 @@ export default function EmailPage() {
       setEmail(user.email ?? '')
       setHydrated(true)
     }
-  }, [pref, user, hydrated])
+  }, [pref, user, hydrated, ready])
 
   const emailValid = /.+@.+\..+/.test(email)
 
@@ -125,7 +125,7 @@ export default function EmailPage() {
               )}
             </div>
 
-            <Button loading={saving} onClick={handleSave}>
+            <Button loading={saving} disabled={!ready} onClick={handleSave}>
               Save preferences
             </Button>
           </CardContent>

@@ -1,31 +1,56 @@
 /**
- * Multi-user collaboration spec — verifies two users sign in into
- * separate browser contexts and the app distinguishes them.
- *
- * Pre-create the test accounts once (counted against your 10-cap):
- *   npx deepspace test-accounts create --email collab-a@deepspace.test --password TestPass123! --name "Collab A"
- *   npx deepspace test-accounts create --email collab-b@deepspace.test --password TestPass123! --name "Collab B"
- *
- * The `users` fixture handles sign-in caching (per-account storageState
- * persisted to `~/.deepspace/playwright-states/`), context creation, and
- * cleanup. No need to manage browser contexts manually.
+ * Two signed-in users. Needs two test accounts:
+ *   npx deepspace test accounts list
  */
-import { test, expect } from 'deepspace/testing'
+import { test, expect, loadAllTestAccounts } from 'deepspace/testing'
+import { callIntegration } from './helpers/api'
+import { captureConsoleErrors } from './helpers/errors'
 
-test('two users render with their own names', async ({ users }) => {
-  const [a, b] = await users(['Collab A', 'Collab B'])
+const usable = loadAllTestAccounts().length
+test.skip(usable < 2, `Needs 2 usable test accounts, found ${usable}.`)
 
-  await Promise.all([a.page.goto('/'), b.page.goto('/')])
+test('two users stay signed in as themselves and cannot call unlisted integrations', async ({ users }) => {
+  const both = await users(2)
+  const errors = both.map((u) => captureConsoleErrors(u.page))
+  await Promise.all(both.map((u) => u.page.goto('/home')))
+  for (const u of both) await expect(u.page.getByTestId('nav-user-name')).toBeVisible({ timeout: 15_000 })
+  const names = await Promise.all(both.map((u) => u.page.getByTestId('nav-user-name').innerText()))
+  expect(names[0]).not.toBe(names[1])
+  expect(errors).toEqual([[], []])
 
-  await expect(a.page.getByTestId('app-navigation')).toBeVisible({ timeout: 15_000 })
-  await expect(b.page.getByTestId('app-navigation')).toBeVisible({ timeout: 15_000 })
+  for (const u of both) {
+    const res = await callIntegration(u.page, 'openai/chat-completion')
+    expect(res.status).toBe(404)
+    expect(res.body).toContain('not enabled for this app')
+  }
+})
 
-  await expect(a.page.getByTestId('nav-user-name')).toContainText('Collab A')
-  await expect(b.page.getByTestId('nav-user-name')).toContainText('Collab B')
+test('email settings are saved per user', async ({ users }) => {
+  const both = await users(2)
+  const save = (i: number) => both[i].page.getByRole('button', { name: 'Save preferences' })
+  const toggle = (i: number) => both[i].page.getByRole('switch', { name: 'Enable the Edition email' })
+  await Promise.all(both.map((u) => u.page.goto('/email')))
+  for (const i of [0, 1]) await expect(save(i)).toBeEnabled({ timeout: 15_000 })
+
+  if ((await toggle(0).getAttribute('aria-checked')) !== 'true') await toggle(0).click()
+  await both[0].page.getByLabel('Deliver to').fill('someone@example.com')
+  await save(0).click()
+  await expect(both[0].page.getByText('Email on', { exact: true }).first()).toBeVisible()
+
+  await both[0].page.reload()
+  await expect(toggle(0)).toHaveAttribute('aria-checked', 'true', { timeout: 15_000 })
+  await expect(both[0].page.getByLabel('Deliver to')).toHaveValue('someone@example.com')
+  await both[1].page.reload()
+  await expect(save(1)).toBeEnabled({ timeout: 15_000 })
+  await expect(toggle(1)).toHaveAttribute('aria-checked', 'false')
+
+  await toggle(0).click()
+  await save(0).click()
+  await expect(both[0].page.getByText('Email off', { exact: true }).first()).toBeVisible()
 })
 
 test('API status page renders loading success and error states', async ({ users }) => {
-  const [user] = await users(['Collab A'])
+  const [user] = await users(1)
   let shouldFail = false
   let requestCount = 0
 
@@ -67,7 +92,7 @@ test('API status page renders loading success and error states', async ({ users 
 })
 
 test('API status page shows local retry after first-load API failure', async ({ users }) => {
-  const [user] = await users(['Collab A'])
+  const [user] = await users(1)
   let requestCount = 0
 
   await user.page.route('**/api/integrations', async (route) => {

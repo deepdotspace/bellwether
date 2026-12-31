@@ -9,7 +9,9 @@
 
 import type { Brief, BriefMarket, Edition, EditionStory } from './types'
 
-const ANTHROPIC_MODEL = 'claude-sonnet-4-5'
+const ANTHROPIC_MODEL = 'claude-sonnet-5-5'
+// The model's thinking counts toward this too, so leave room beyond the JSON reply.
+const MAX_TOKENS = 8000
 const LEAD_COUNT = 5
 const HEADLINES_PER_LEAD = 3
 
@@ -141,8 +143,7 @@ export async function buildEdition(ctx: EditionCtx, brief: Brief, date: string):
       'anthropic/chat-completion',
       {
         model: ANTHROPIC_MODEL,
-        max_tokens: 1600,
-        temperature: 0.6,
+        max_tokens: MAX_TOKENS,
         system,
         messages: [{ role: 'user', content: user }],
       },

@@ -16,7 +16,7 @@
  */
 
 import { buildCronContext } from 'deepspace/worker'
-import { SCOPE_ID } from './constants'
+import { SCOPE_ID } from './scope'
 import { resolveOpenCalls } from './scoring'
 import { buildEdition, renderEditionEmail } from './edition'
 import type { Env } from '../worker'
@@ -35,7 +35,9 @@ type BriefEnv = Env & { DIGEST_FROM?: string }
 const CANDIDATE_POOL = 24 // markets we consider for movers / blurbs
 const SECTION_SIZE = 6 // cards per section
 const CLOSING_WINDOW_DAYS = 14
-const ANTHROPIC_MODEL = 'claude-sonnet-4-5'
+const ANTHROPIC_MODEL = 'claude-sonnet-5-5'
+// The model's thinking counts toward this too, so leave room beyond the JSON reply.
+const MAX_TOKENS = 8000
 
 /** YYYY-MM-DD in US Eastern — the brief's "day" boundary. */
 export function etDateKey(ts: number = Date.now()): string {
@@ -169,8 +171,7 @@ async function generateBlurbs(
       'anthropic/chat-completion',
       {
         model: ANTHROPIC_MODEL,
-        max_tokens: 1200,
-        temperature: 0.3,
+        max_tokens: MAX_TOKENS,
         system,
         messages: [{ role: 'user', content: user }],
       },

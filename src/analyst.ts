@@ -8,7 +8,9 @@
 
 import type { MarketAnalysis } from './types'
 
-const ANTHROPIC_MODEL = 'claude-sonnet-4-5'
+const ANTHROPIC_MODEL = 'claude-sonnet-5-5'
+// The model's thinking counts toward this too, so leave room beyond the JSON reply.
+const MAX_TOKENS = 8000
 
 /** The slice of action `tools` the analyst needs. */
 export interface AnalystTools {
@@ -137,8 +139,7 @@ export async function generateAnalysis(
       'anthropic/chat-completion',
       {
         model: ANTHROPIC_MODEL,
-        max_tokens: 900,
-        temperature: 0.4,
+        max_tokens: MAX_TOKENS,
         system,
         messages: [{ role: 'user', content: user }],
       },
